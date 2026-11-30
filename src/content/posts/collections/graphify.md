@@ -58,6 +58,24 @@ graphify 是 Graphify-Labs 的 Python 项目，Apache-2.0，2026 年 4 月 3 日
 
 进阶两条：给任何 MCP 客户端用，装 `graphifyy[mcp]` 后起 `graphify-mcp`，agent 拿到 `query_graph`、`affected`、`shortest_path`、`god_nodes` 等工具；团队共享就把 `graph.json` 提交，或用 `graphify merge-graphs a.json b.json` 合图。
 
+## 亲手跑一遍能看到什么
+
+本机是 Python 3.13.12 加 uv，`uv tool install graphifyy` 装到 0.9.123，和线上最新版对得上。造三个 Python 文件：`DatabasePool`、`UserService`（带一句 `# NOTE: pool is shared across all services`）、一个 `main()` 串起它们。
+
+`GRAPHIFY_BACKEND=none graphify extract . --code-only` 两秒跑完，报 `3 code, 0 docs, 0 papers, 0 images`，写出 10 个节点、19 条边、2 个社区。再跑一次 `cluster-only` 才补齐 `GRAPH_REPORT.md` 和 `graph.html`——只跑 extract 是拿不到这两个文件的，README 的「三个文件」默认助手里那条完整链路才给全。
+
+`graph.json` 里一条边长这样，和 how-it-works.md 写的字段一致：
+
+```json
+{"source": "main_main", "target": "pkg_db_databasepool", "relation": "calls",
+ "confidence": "EXTRACTED", "confidence_score": 1.0,
+ "source_file": "main.py", "source_location": "L5"}
+```
+
+`graphify explain "UserService"` 返回 6 条连接，其中 `DatabasePool [uses] [INFERRED 0.95] pkg/service.py:L5` 是推导的，其余是 EXTRACTED；`graphify path` 结尾明写 `Path confidence: EXTRACTED (weakest hop 1: imports)`，取最弱一跳不是文档里的说法，是打印出来的。那句 `# NOTE:` 也真的成了一个节点，标签就是注释原文，`file_type` 是 `rationale`。
+
+代价也当场兑现：`cluster-only` 打印 `LLM backends disabled by GRAPHIFY_BACKEND=none; keeping Community N placeholders.`。零成本跑法下子系统只叫 Community 1、Community 2，想要「认证」「存储」这种能读的名字，得配一个后端，语义那一遍的钱省不掉。
+
 ## 七个场景，什么时候该查图
 
 按「从接手到交付」排，每个都给命令和判据。
